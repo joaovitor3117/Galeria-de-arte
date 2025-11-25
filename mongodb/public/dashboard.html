@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Clientes - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Barra de Navegação -->
+        <nav class="navbar">
+            <div class="navbar-content">
+                <h2>🎯 Sistema de Clientes</h2>
+                <div class="navbar-user">
+                    <span id="nomeUsuario">Usuário</span>
+                    <button class="btn btn-secondary" onclick="fazerLogout()">Sair</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Conteúdo Principal -->
+        <div class="dashboard-content">
+            <!-- Seção de Título -->
+            <div class="header-section">
+                <h1>Meus Clientes</h1>
+                <button class="btn btn-primary" onclick="abrirModalNovoCliente()">+ Novo Cliente</button>
+            </div>
+
+            <!-- Mensagens -->
+            <div id="mensagem" class="mensagem hidden"></div>
+
+            <!-- Tabela de Clientes -->
+            <div class="table-container">
+                <table class="clientes-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Email</th>
+                            <th>Telefone</th>
+                            <th>Empresa</th>
+                            <th>Data de Criação</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientesTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 20px;">Carregando...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mensagem de Nenhum Cliente -->
+            <div id="nenhumClienteMsg" class="vazio hidden">
+                <p>📭 Nenhum cliente cadastrado ainda</p>
+                <p>Clique em "+ Novo Cliente" para começar</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Novo/Editar Cliente -->
+    <div id="modalCliente" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitulo">Novo Cliente</h2>
+                <button class="close-btn" onclick="fecharModal()">&times;</button>
+            </div>
+
+            <form id="clienteForm">
+                <div class="form-group">
+                    <label for="clienteNome">Nome: *</label>
+                    <input type="text" id="clienteNome" name="nome" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="clienteEmail">Email: *</label>
+                    <input type="email" id="clienteEmail" name="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="clienteTelefone">Telefone:</label>
+                    <input type="tel" id="clienteTelefone" name="telefone" placeholder="(11) 99999-9999">
+                </div>
+
+                <div class="form-group">
+                    <label for="clienteEmpresa">Empresa:</label>
+                    <input type="text" id="clienteEmpresa" name="empresa" placeholder="Nome da empresa">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação de Delete -->
+    <div id="modalConfirmar" class="modal hidden">
+        <div class="modal-content modal-pequeno">
+            <h2>Confirmar Exclusão</h2>
+            <p>Tem certeza que deseja deletar este cliente? Esta ação não pode ser desfeita.</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="fecharModalConfirmar()">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmarDelecao()">Deletar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let clienteEmEdicao = null;
+        let clienteParaDeleta = null;
+
+        // Verificar autenticação
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/';
+                return;
+            }
+            const nomeUsuario = localStorage.getItem('nome_usuario');
+            document.getElementById('nomeUsuario').textContent = nomeUsuario || 'Usuário';
+            carregarClientes();
+        });
+
+        async function carregarClientes() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/api/clientes', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const clientes = await response.json();
+
+                if (response.ok) {
+                    atualizarTabelaClientes(clientes);
+                } else {
+                    mostrarMensagem(clientes.erro, 'erro');
+                }
+            } catch (error) {
+                mostrarMensagem('Erro ao carregar clientes', 'erro');
+            }
+        }
+
+        function atualizarTabelaClientes(clientes) {
+            const tbody = document.getElementById('clientesTableBody');
+            const nenhumMsg = document.getElementById('nenhumClienteMsg');
+
+            if (clientes.length === 0) {
+                tbody.innerHTML = '';
+                nenhumMsg.classList.remove('hidden');
+                return;
+            }
+
+            nenhumMsg.classList.add('hidden');
+            tbody.innerHTML = clientes.map(cliente => `
+                <tr>
+                    <td>${cliente.nome}</td>
+                    <td>${cliente.email}</td>
+                    <td>${cliente.telefone || '-'}</td>
+                    <td>${cliente.empresa || '-'}</td>
+                    <td>${new Date(cliente.data_criacao).toLocaleDateString('pt-BR')}</td>
+                    <td class="acoes">
+                        <button class="btn-icon" onclick="editarCliente('${cliente._id}')" title="Editar">✏️</button>
+                        <button class="btn-icon btn-danger" onclick="abrirConfirmacaoDeleta('${cliente._id}')" title="Deletar">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function abrirModalNovoCliente() {
+            clienteEmEdicao = null;
+            document.getElementById('modalTitulo').textContent = 'Novo Cliente';
+            document.getElementById('clienteForm').reset();
+            document.getElementById('modalCliente').classList.remove('hidden');
+        }
+
+        async function editarCliente(clienteId) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/clientes/${clienteId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const cliente = await response.json();
+
+                if (response.ok) {
+                    clienteEmEdicao = cliente._id;
+                    document.getElementById('modalTitulo').textContent = 'Editar Cliente';
+                    document.getElementById('clienteNome').value = cliente.nome;
+                    document.getElementById('clienteEmail').value = cliente.email;
+                    document.getElementById('clienteTelefone').value = cliente.telefone || '';
+                    document.getElementById('clienteEmpresa').value = cliente.empresa || '';
+                    document.getElementById('modalCliente').classList.remove('hidden');
+                } else {
+                    mostrarMensagem(cliente.erro, 'erro');
+                }
+            } catch (error) {
+                mostrarMensagem('Erro ao carregar cliente', 'erro');
+            }
+        }
+
+        function fecharModal() {
+            document.getElementById('modalCliente').classList.add('hidden');
+            clienteEmEdicao = null;
+        }
+
+        async function salvarCliente(e) {
+            e.preventDefault();
+
+            const nome = document.getElementById('clienteNome').value;
+            const email = document.getElementById('clienteEmail').value;
+            const telefone = document.getElementById('clienteTelefone').value;
+            const empresa = document.getElementById('clienteEmpresa').value;
+
+            try {
+                const token = localStorage.getItem('token');
+                const url = clienteEmEdicao 
+                    ? `/api/clientes/${clienteEmEdicao}` 
+                    : '/api/clientes';
+                const method = clienteEmEdicao ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ nome, email, telefone, empresa })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    mostrarMensagem(data.mensagem, 'sucesso');
+                    fecharModal();
+                    carregarClientes();
+                } else {
+                    mostrarMensagem(data.erro, 'erro');
+                }
+            } catch (error) {
+                mostrarMensagem('Erro ao salvar cliente', 'erro');
+            }
+        }
+
+        function abrirConfirmacaoDeleta(clienteId) {
+            clienteParaDeleta = clienteId;
+            document.getElementById('modalConfirmar').classList.remove('hidden');
+        }
+
+        function fecharModalConfirmar() {
+            document.getElementById('modalConfirmar').classList.add('hidden');
+            clienteParaDeleta = null;
+        }
+
+        async function confirmarDelecao() {
+            if (!clienteParaDeleta) return;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/clientes/${clienteParaDeleta}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    mostrarMensagem('Cliente deletado com sucesso', 'sucesso');
+                    fecharModalConfirmar();
+                    carregarClientes();
+                } else {
+                    mostrarMensagem(data.erro, 'erro');
+                }
+            } catch (error) {
+                mostrarMensagem('Erro ao deletar cliente', 'erro');
+            }
+        }
+
+        function fazerLogout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario_id');
+            localStorage.removeItem('nome_usuario');
+            window.location.href = '/';
+        }
+
+        function mostrarMensagem(texto, tipo) {
+            const mensagemEl = document.getElementById('mensagem');
+            mensagemEl.textContent = texto;
+            mensagemEl.className = `mensagem ${tipo}`;
+            setTimeout(() => {
+                mensagemEl.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Inicializar form
+        document.getElementById('clienteForm').addEventListener('submit', salvarCliente);
+    </script>
+</body>
+</html>

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gerenciamento de Clientes</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- TELA DE LOGIN -->
+    <div id="telaLogin" class="tela ativa">
+        <div class="container-login">
+            <div class="card-login">
+                <h1>🔐 Sistema de Clientes</h1>
+                <p class="subtitulo">Gerenciamento de clientes online</p>
+
+                <form id="formLogin">
+                    <div class="grupo-form">
+                        <label for="emailLogin">Email:</label>
+                        <input type="email" id="emailLogin" placeholder="seu@email.com" required>
+                    </div>
+
+                    <div class="grupo-form">
+                        <label for="senhaLogin">Senha:</label>
+                        <input type="password" id="senhaLogin" placeholder="Sua senha" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primario">Entrar</button>
+                </form>
+
+                <div class="separador">OU</div>
+
+                <button type="button" class="btn btn-secundario" onclick="alterarTelaParaRegistro()">
+                    Criar Nova Conta
+                </button>
+
+                <div id="mensagemLoginErro" class="mensagem-erro"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA DE REGISTRO -->
+    <div id="telaRegistro" class="tela">
+        <div class="container-login">
+            <div class="card-login">
+                <h1>📝 Criar Conta</h1>
+                <p class="subtitulo">Registre-se para começar</p>
+
+                <form id="formRegistro">
+                    <div class="grupo-form">
+                        <label for="nomeRegistro">Nome:</label>
+                        <input type="text" id="nomeRegistro" placeholder="Seu nome" required>
+                    </div>
+
+                    <div class="grupo-form">
+                        <label for="emailRegistro">Email:</label>
+                        <input type="email" id="emailRegistro" placeholder="seu@email.com" required>
+                    </div>
+
+                    <div class="grupo-form">
+                        <label for="senhaRegistro">Senha:</label>
+                        <input type="password" id="senhaRegistro" placeholder="Mínimo 6 caracteres" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primario">Registrar</button>
+                </form>
+
+                <button type="button" class="btn btn-link" onclick="alterarTelaParaLogin()">
+                    ← Voltar para Login
+                </button>
+
+                <div id="mensagemRegistroErro" class="mensagem-erro"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA PRINCIPAL (DASHBOARD) -->
+    <div id="telaPrincipal" class="tela">
+        <nav class="navbar">
+            <div class="navbar-content">
+                <h2>👥 Meus Clientes</h2>
+                <div class="user-info">
+                    <span id="nomeUsuario">Usuário</span>
+                    <button class="btn btn-pequeno btn-sair" onclick="fazerLogout()">Sair</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container-principal">
+            <!-- SEÇÃO: LISTAGEM DE CLIENTES -->
+            <div id="secaoListagem" class="secao ativa">
+                <div class="header-secao">
+                    <h3>Lista de Clientes</h3>
+                    <button class="btn btn-primario" onclick="alterarParaNovoCliente()">
+                        + Novo Cliente
+                    </button>
+                </div>
+
+                <div class="filtro-busca">
+                    <input type="text" id="inputBusca" placeholder="🔍 Buscar por nome ou email..." 
+                           onkeyup="filtrarClientes()">
+                </div>
+
+                <div id="containerClientes" class="container-clientes">
+                    <p class="carregando">Carregando clientes...</p>
+                </div>
+
+                <div id="mensagemErroListagem" class="mensagem-erro"></div>
+            </div>
+
+            <!-- SEÇÃO: NOVO CLIENTE / EDITAR CLIENTE -->
+            <div id="secaoFormCliente" class="secao">
+                <div class="header-secao">
+                    <h3 id="titleFormCliente">Novo Cliente</h3>
+                    <button class="btn btn-secundario" onclick="voltarParaListagem()">← Voltar</button>
+                </div>
+
+                <form id="formCliente" class="form-cliente">
+                    <div class="grupo-form">
+                        <label for="nomeCliente">Nome: *</label>
+                        <input type="text" id="nomeCliente" placeholder="Nome do cliente" required>
+                    </div>
+
+                    <div class="grupo-form">
+                        <label for="emailCliente">Email: *</label>
+                        <input type="email" id="emailCliente" placeholder="email@example.com" required>
+                    </div>
+
+                    <div class="grupo-form">
+                        <label for="telefoneCliente">Telefone:</label>
+                        <input type="tel" id="telefoneCliente" placeholder="(11) 99999-9999">
+                    </div>
+
+                    <div class="grupo-form">
+                        <label for="empresaCliente">Empresa:</label>
+                        <input type="text" id="empresaCliente" placeholder="Nome da empresa">
+                    </div>
+
+                    <div class="botoes-form">
+                        <button type="submit" class="btn btn-primario">Salvar Cliente</button>
+                        <button type="button" class="btn btn-cinza" onclick="voltarParaListagem()">Cancelar</button>
+                    </div>
+                </form>
+
+                <div id="mensagemErroForm" class="mensagem-erro"></div>
+            </div>
+
+            <!-- SEÇÃO: DETALHES DO CLIENTE -->
+            <div id="secaoDetalhesCliente" class="secao">
+                <div class="header-secao">
+                    <h3 id="nomeClienteDetalhes">Detalhes do Cliente</h3>
+                    <button class="btn btn-secundario" onclick="voltarParaListagem()">← Voltar</button>
+                </div>
+
+                <div class="card-detalhes">
+                    <div class="detalhe-item">
+                        <strong>Nome:</strong>
+                        <p id="detalhesNome"></p>
+                    </div>
+
+                    <div class="detalhe-item">
+                        <strong>Email:</strong>
+                        <p id="detalhesEmail"></p>
+                    </div>
+
+                    <div class="detalhe-item">
+                        <strong>Telefone:</strong>
+                        <p id="detalhesTelefone"></p>
+                    </div>
+
+                    <div class="detalhe-item">
+                        <strong>Empresa:</strong>
+                        <p id="detalhesEmpresa"></p>
+                    </div>
+
+                    <div class="detalhe-item">
+                        <strong>Data de Criação:</strong>
+                        <p id="detalhesCriacao"></p>
+                    </div>
+
+                    <div class="botoes-detalhes">
+                        <button class="btn btn-primario" onclick="editarClienteAtual()">✏️ Editar</button>
+                        <button class="btn btn-perigo" onclick="deletarClienteAtual()">🗑️ Deletar</button>
+                    </div>
+                </div>
+
+                <div id="mensagemErroDetalhes" class="mensagem-erro"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div id="modalConfirmacao" class="modal">
+        <div class="modal-conteudo">
+            <h3 id="textoConfirmacao">Tem certeza?</h3>
+            <div class="modal-botoes">
+                <button class="btn btn-perigo" onclick="confirmarAcao()">Confirmar</button>
+                <button class="btn btn-cinza" onclick="fecharModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        // ===== CONFIGURAÇÃO =====
+        const API_URL = 'http://localhost:5000/api';
+        let clienteAtualId = null;
+        let acaoConfirmacao = null;
+        let clientesOriginais = [];
+
+        // ===== GERENCIAMENTO DE TELAS =====
+
+        function mostrarTela(telaNome) {
+            document.querySelectorAll('.tela').forEach(tela => tela.classList.remove('ativa'));
+            document.getElementById(telaNome).classList.add('ativa');
+        }
+
+        function alterarTelaParaRegistro() {
+            document.getElementById('mensagemLoginErro').textContent = '';
+            mostrarTela('telaRegistro');
+        }
+
+        function alterarTelaParaLogin() {
+            document.getElementById('mensagemRegistroErro').textContent = '';
+            mostrarTela('telaLogin');
+        }
+
+        function irParaPrincipal(nomeUsuario) {
+            document.getElementById('nomeUsuario').textContent = nomeUsuario;
+            mostrarTela('telaPrincipal');
+            carregarClientes();
+        }
+
+        // ===== GERENCIAMENTO DE SEÇÕES =====
+
+        function mostrarSecao(secaoId) {
+            document.querySelectorAll('.secao').forEach(s => s.classList.remove('ativa'));
+            document.getElementById(secaoId).classList.add('ativa');
+        }
+
+        function voltarParaListagem() {
+            mostrarSecao('secaoListagem');
+            limparFormCliente();
+            carregarClientes();
+        }
+
+        function alterarParaNovoCliente() {
+            limparFormCliente();
+            document.getElementById('titleFormCliente').textContent = 'Novo Cliente';
+            clienteAtualId = null;
+            mostrarSecao('secaoFormCliente');
+        }
+
+        // ===== AUTENTICAÇÃO =====
+
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('emailLogin').value;
+            const senha = document.getElementById('senhaLogin').value;
+            const mensagemErro = document.getElementById('mensagemLoginErro');
+
+            mensagemErro.textContent = '';
+
+            try {
+                const resposta = await axios.post(`${API_URL}/login`, {
+                    email: email,
+                    senha: senha
+                });
+
+                localStorage.setItem('token', resposta.data.token);
+                localStorage.setItem('usuario_id', resposta.data.usuario_id);
+                document.getElementById('formLogin').reset();
+                irParaPrincipal(resposta.data.nome);
+            } catch (erro) {
+                mensagemErro.textContent = erro.response?.data?.erro || 'Erro ao fazer login';
+            }
+        });
+
+        document.getElementById('formRegistro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nome = document.getElementById('nomeRegistro').value;
+            const email = document.getElementById('emailRegistro').value;
+            const senha = document.getElementById('senhaRegistro').value;
+            const mensagemErro = document.getElementById('mensagemRegistroErro');
+
+            mensagemErro.textContent = '';
+
+            if (senha.length < 6) {
+                mensagemErro.textContent = 'Senha deve ter no mínimo 6 caracteres';
+                return;
+            }
+
+            try {
+                const resposta = await axios.post(`${API_URL}/registrar`, {
+                    nome: nome,
+                    email: email,
+                    senha: senha
+                });
+
+                localStorage.setItem('token', resposta.data.token);
+                localStorage.setItem('usuario_id', resposta.data.usuario_id);
+                document.getElementById('formRegistro').reset();
+                irParaPrincipal(nome);
+            } catch (erro) {
+                mensagemErro.textContent = erro.response?.data?.erro || 'Erro ao registrar';
+            }
+        });
+
+        function fazerLogout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('usuario_id');
+                document.getElementById('formLogin').reset();
+                document.getElementById('formRegistro').reset();
+                mostrarTela('telaLogin');
+            }
+        }
+
+        // ===== OPERAÇÕES COM CLIENTES =====
+
+        async function carregarClientes() {
+            const token = localStorage.getItem('token');
+            const container = document.getElementById('containerClientes');
+            const mensagemErro = document.getElementById('mensagemErroListagem');
+
+            if (!token) {
+                mostrarTela('telaLogin');
+                return;
+            }
+
+            container.innerHTML = '<p class="carregando">Carregando clientes...</p>';
+            mensagemErro.textContent = '';
+
+            try {
+                const resposta = await axios.get(`${API_URL}/clientes`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                clientesOriginais = resposta.data;
+                exibirClientes(resposta.data);
+            } catch (erro) {
+                mensagemErro.textContent = 'Erro ao carregar clientes';
+                container.innerHTML = '<p class="vazio">Nenhum cliente encontrado</p>';
+            }
+        }
+
+        function exibirClientes(clientes) {
+            const container = document.getElementById('containerClientes');
+
+            if (clientes.length === 0) {
+                container.innerHTML = '<p class="vazio">Nenhum cliente cadastrado. Crie um novo!</p>';
+                return;
+            }
+
+            container.innerHTML = clientes.map(cliente => `
+                <div class="card-cliente">
+                    <div class="cliente-info">
+                        <h4>${cliente.nome}</h4>
+                        <p class="email">${cliente.email}</p>
+                        <p class="telefone">${cliente.telefone || 'Sem telefone'}</p>
+                        <p class="empresa">${cliente.empresa || 'Sem empresa'}</p>
+                    </div>
+                    <div class="cliente-acoes">
+                        <button class="btn btn-pequeno btn-info" onclick="visualizarCliente('${cliente._id}')">
+                            👁️ Ver
+                        </button>
+                        <button class="btn btn-pequeno btn-primario" onclick="abrirEdicaoCliente('${cliente._id}')">
+                            ✏️ Editar
+                        </button>
+                        <button class="btn btn-pequeno btn-perigo" onclick="confirmarDelecao('${cliente._id}')">
+                            🗑️ Deletar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filtrarClientes() {
+            const termo = document.getElementById('inputBusca').value.toLowerCase();
+            const filtrados = clientesOriginais.filter(cliente => 
+                cliente.nome.toLowerCase().includes(termo) || 
+                cliente.email.toLowerCase().includes(termo)
+            );
+            exibirClientes(filtrados);
+        }
+
+        document.getElementById('formCliente').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            const mensagemErro = document.getElementById('mensagemErroForm');
+
+            const dados = {
+                nome: document.getElementById('nomeCliente').value,
+                email: document.getElementById('emailCliente').value,
+                telefone: document.getElementById('telefoneCliente').value,
+                empresa: document.getElementById('empresaCliente').value
+            };
+
+            mensagemErro.textContent = '';
+
+            try {
+                if (clienteAtualId) {
+                    // Atualizar
+                    await axios.put(`${API_URL}/clientes/${clienteAtualId}`, dados, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    mensagemErro.textContent = '✓ Cliente atualizado com sucesso!';
+                    mensagemErro.style.color = 'green';
+                } else {
+                    // Criar
+                    await axios.post(`${API_URL}/clientes`, dados, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    mensagemErro.textContent = '✓ Cliente criado com sucesso!';
+                    mensagemErro.style.color = 'green';
+                }
+
+                setTimeout(() => voltarParaListagem(), 1500);
+            } catch (erro) {
+                mensagemErro.textContent = erro.response?.data?.erro || 'Erro ao salvar cliente';
+                mensagemErro.style.color = 'red';
+            }
+        });
+
+        async function abrirEdicaoCliente(clienteId) {
+            const token = localStorage.getItem('token');
+            const mensagemErro = document.getElementById('mensagemErroForm');
+
+            try {
+                const resposta = await axios.get(`${API_URL}/clientes/${clienteId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const cliente = resposta.data;
+                clienteAtualId = clienteId;
+
+                document.getElementById('titleFormCliente').textContent = 'Editar Cliente';
+                document.getElementById('nomeCliente').value = cliente.nome;
+                document.getElementById('emailCliente').value = cliente.email;
+                document.getElementById('telefoneCliente').value = cliente.telefone || '';
+                document.getElementById('empresaCliente').value = cliente.empresa || '';
+
+                mostrarSecao('secaoFormCliente');
+            } catch (erro) {
+                mensagemErro.textContent = 'Erro ao carregar cliente';
+            }
+        }
+
+        async function visualizarCliente(clienteId) {
+            const token = localStorage.getItem('token');
+
+            try {
+                const resposta = await axios.get(`${API_URL}/clientes/${clienteId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const cliente = resposta.data;
+                clienteAtualId = clienteId;
+
+                document.getElementById('nomeClienteDetalhes').textContent = cliente.nome;
+                document.getElementById('detalhesNome').textContent = cliente.nome;
+                document.getElementById('detalhesEmail').textContent = cliente.email;
+                document.getElementById('detalhesTelefone').textContent = cliente.telefone || 'Não informado';
+                document.getElementById('detalhesEmpresa').textContent = cliente.empresa || 'Não informada';
+                document.getElementById('detalhesCriacao').textContent = 
+                    new Date(cliente.data_criacao).toLocaleDateString('pt-BR');
+
+                mostrarSecao('secaoDetalhesCliente');
+            } catch (erro) {
+                alert('Erro ao carregar detalhes do cliente');
+            }
+        }
+
+        function editarClienteAtual() {
+            abrirEdicaoCliente(clienteAtualId);
+        }
+
+        function deletarClienteAtual() {
+            confirmarDelecao(clienteAtualId);
+        }
+
+        function confirmarDelecao(clienteId) {
+            clienteAtualId = clienteId;
+            acaoConfirmacao = 'deletar';
+            document.getElementById('textoConfirmacao').textContent = 'Deseja realmente deletar este cliente?';
+            document.getElementById('modalConfirmacao').classList.add('ativo');
+        }
+
+        async function confirmarAcao() {
+            if (acaoConfirmacao === 'deletar') {
+                const token = localStorage.getItem('token');
+                try {
+                    await axios.delete(`${API_URL}/clientes/${clienteAtualId}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    fecharModal();
+                    voltarParaListagem();
+                } catch (erro) {
+                    alert('Erro ao deletar cliente');
+                }
+            }
+        }
+
+        function fecharModal() {
+            document.getElementById('modalConfirmacao').classList.remove('ativo');
+        }
+
+        function limparFormCliente() {
+            document.getElementById('formCliente').reset();
+            document.getElementById('mensagemErroForm').textContent = '';
+            clienteAtualId = null;
+        }
+
+        // ===== VERIFICAR SE USUÁRIO JÁ ESTÁ LOGADO =====
+
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('token');
+            if (token) {
+                irParaPrincipal('Usuário');
+            }
+        });
+    </script>
+</body>
+</html>
